@@ -10,7 +10,6 @@ docker compose up --build
 ```
 - API: http://localhost:8000
 - Interactive documentation: http://localhost:8000/docs
-## Run locally
 
 ## Local
 
