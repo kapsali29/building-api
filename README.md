@@ -51,5 +51,5 @@ uv run uvicorn app.main:app --reload
 ```bash
 curl -X POST http://localhost:8000/buildings \
   -H "Content-Type: application/json" \
-  -d @data/building.json
+  -d @data/building_data.json
 ```
