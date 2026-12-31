@@ -3,6 +3,9 @@ from uuid import UUID
 from fastapi import HTTPException
 
 from app.models import Building, Floor, Room
+from app.storage import load_buildings
+
+buildings = load_buildings()
 
 
 def get_active_building(buildings: dict[UUID, Building], building_id: UUID) -> Building:

@@ -8,7 +8,7 @@
   },
   "3875ec00-70ef-4f60-8f06-ce749c80c221": {
     "id": "3875ec00-70ef-4f60-8f06-ce749c80c221",
-    "name": "HOHO Building",
+    "name": "MOMO",
     "floors": [
       {
         "level": 0,
@@ -110,6 +110,14 @@
             "connects_rooms": [
               6,
               13
+            ]
+          },
+          "127035": {
+            "id": 127035,
+            "is_external": false,
+            "connects_rooms": [
+              6,
+              19
             ]
           }
         }
