@@ -4,6 +4,7 @@ __pycache__/
 build/
 dist/
 ASSIGNMENT.md
+DETAILS.md
 wheels/
 *.egg-info
 
