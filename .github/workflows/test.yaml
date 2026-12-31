@@ -20,7 +20,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install dependencies
-        run: ./lint.sh
+        run: ./install_deps.sh
 
       - name: Run pytest, ruff and mypy
         run: ./run_tests.sh
