@@ -8,6 +8,7 @@ DETAILS.md
 wheels/
 storage/
 *.egg-info
+.coverage
 
 # Virtual environments
 .venv
