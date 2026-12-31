@@ -17,6 +17,11 @@ class Door(BaseModel):
     connects_rooms: list[int]
 
 
+class RoomPair(BaseModel):
+    room_a: int
+    room_b: int
+
+
 class Floor(BaseModel):
     level: int
     floor_name: str | None = None
@@ -38,6 +43,15 @@ class Floor(BaseModel):
         self.doors[door.id] = door
         return door
 
+    def adjacent_without_door(self) -> list[RoomPair]:
+        connected = {frozenset(door.connects_rooms) for door in self.doors.values()}
+        return [
+            RoomPair(room_a=room.id, room_b=other_id)
+            for room in self.rooms.values()
+            for other_id in room.adjacent_rooms
+            if room.id < other_id and frozenset((room.id, other_id)) not in connected
+        ]
+
 
 class Building(BaseModel):
     id: UUID = Field(default_factory=uuid4)
@@ -53,11 +67,6 @@ class Building(BaseModel):
 class BuildingCreate(BaseModel):
     name: str = Field(min_length=1)
     floors: list[Floor] = Field(default_factory=list)
-
-
-class DoorCreate(BaseModel):
-    room_a: int
-    room_b: int
 
 
 class BuildingUpdate(BaseModel):

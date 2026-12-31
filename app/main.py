@@ -8,57 +8,27 @@ from app.models import (
     BuildingCreate,
     BuildingUpdate,
     Door,
-    DoorCreate,
     Floor,
     Room,
+    RoomPair,
 )
 from app.storage import load_buildings, save_buildings
+from app.utils import get_active_building, get_floor, get_room
 
 app = FastAPI(title="Building Management API")
 
 buildings = load_buildings()
 
 
-def get_active_building(building_id: UUID) -> Building:
-    building = buildings.get(building_id)
-    if building is None:
-        raise HTTPException(404, "Building not found")
-    if building.archived_at is not None and building.is_archived is True:
-        raise HTTPException(
-            409,
-            f"Building {building.id} is already archived at {building.archived_at}",
-        )
-    return building
-
-
-def get_floor(building: Building, level: int) -> Floor:
-    floor = next((f for f in building.floors if f.level == level), None)
-    if floor is None:
-        raise HTTPException(404, "Floor not found")
-    return floor
-
-
-def get_room(floor: Floor, room_id: int) -> Room:
-    rooms = list(floor.rooms.values())
-    room = next((room for room in rooms if room.id == room_id), None)
-    if room is None:
-        raise HTTPException(404, "Room not found")
-    return room
-
-
 @app.get("/health", tags=["Health"])
 async def health() -> dict[str, str]:
-    """
-    Endpoint to return current status of the service.
-    """
+    """Return current status of the service."""
     return {"status": "up"}
 
 
 @app.post("/buildings", status_code=201, tags=["Buildings"])
 async def create_building(data: BuildingCreate) -> Building:
-    """
-    Endpoint to Create Buildings
-    """
+    """Create Buildings"""
     building = Building(name=data.name, floors=data.floors)
     buildings[building.id] = building
     save_buildings(buildings)
@@ -67,13 +37,13 @@ async def create_building(data: BuildingCreate) -> Building:
 
 @app.get("/buildings", tags=["Buildings"])
 async def list_buildings() -> list[Building]:
-    """Endpoint to List all stored Buildings"""
+    """List all stored Buildings"""
     return [building for building in buildings.values() if building.archived_at is None]
 
 
 @app.get("/buildings/{building_id}", tags=["Buildings"])
 async def retrieve_building(building_id: UUID) -> Building:
-    """Endpoint to Retrieve a specific building stored in our in memory database"""
+    """Retrieve a specific building stored in our in memory database"""
     building = buildings.get(building_id)
     if building is None or building.archived_at is not None:
         raise HTTPException(404, "Building not found")
@@ -82,8 +52,8 @@ async def retrieve_building(building_id: UUID) -> Building:
 
 @app.patch("/buildings/{building_id}/archive", tags=["Buildings"])
 async def archive_building(building_id: UUID) -> Building:
-    """Endpoint to archive a building"""
-    building = get_active_building(building_id)
+    """Archive a building"""
+    building = get_active_building(buildings, building_id)
     building.archived_at = datetime.now(UTC)
     building.is_archived = True
     save_buildings(buildings)
@@ -92,29 +62,32 @@ async def archive_building(building_id: UUID) -> Building:
 
 @app.patch("/buildings/{building_id}", tags=["Buildings"])
 async def update_building(building_id: UUID, data: BuildingUpdate) -> Building:
-    """"""
-    building = get_active_building(building_id)
+    """Update building name"""
+    building = get_active_building(buildings, building_id)
     building.name = data.name
     save_buildings(buildings)
     return building
 
 
 @app.get("/buildings/{building_id}/floors", tags=["Floors"])
-async def list_floors(building_id: UUID) -> list[Floor]:
-    building = get_active_building(building_id)
+async def list_building_floors(building_id: UUID) -> list[Floor]:
+    """List Building Floors"""
+    building = get_active_building(buildings, building_id)
     return building.floors
 
 
 @app.get("/buildings/{building_id}/floors/{level}/rooms", tags=["Rooms"])
 async def list_floor_rooms(building_id: UUID, level: int) -> list[Room]:
-    building = get_active_building(building_id)
+    """List all rooms of a given floor"""
+    building = get_active_building(buildings, building_id)
     floor = get_floor(building, level)
     return list(floor.rooms.values())
 
 
 @app.get("/buildings/{building_id}/floors/{level}/rooms/{room_id}", tags=["Rooms"])
-async def get_floor_room(building_id: UUID, level: int, room_id: int) -> Room:
-    building = get_active_building(building_id)
+async def retrieve_room(building_id: UUID, level: int, room_id: int) -> Room:
+    """Retrieve room of a given floor"""
+    building = get_active_building(buildings, building_id)
     floor = get_floor(building, level)
     room = get_room(floor, room_id)
     return room
@@ -124,10 +97,11 @@ async def get_floor_room(building_id: UUID, level: int, room_id: int) -> Room:
     "/buildings/{building_id}/floors/{level}/rooms/{room_id}/adjacent_rooms",
     tags=["Rooms"],
 )
-async def get_floor_room_adjacent_rooms(
+async def get_room_adjacent_rooms(
     building_id: UUID, level: int, room_id: int
 ) -> list[int]:
-    building = get_active_building(building_id)
+    """Retrieve all adjacent rooms for a given room ID"""
+    building = get_active_building(buildings, building_id)
     floor = get_floor(building, level)
     adjacent_rooms = get_room(floor, room_id).adjacent_rooms
     return adjacent_rooms
@@ -137,7 +111,8 @@ async def get_floor_room_adjacent_rooms(
 async def get_floor_doors(
     building_id: UUID, level: int, is_external: bool | None = None
 ) -> list[Door]:
-    building = get_active_building(building_id)
+    """List all doors of a given floor"""
+    building = get_active_building(buildings, building_id)
     floor = get_floor(building, level)
     return [
         door
@@ -149,10 +124,11 @@ async def get_floor_doors(
 @app.get(
     "/buildings/{building_id}/floors/{level}/{room_a}/{room_b}/doors", tags=["Doors"]
 )
-async def get_adjacent_rooms_doors(
+async def get_connector_door(
     building_id: UUID, level: int, room_a: int, room_b: int
 ) -> list[Door]:
-    building = get_active_building(building_id)
+    """Get the door that connects two provided rooms"""
+    building = get_active_building(buildings, building_id)
     floor = get_floor(building, level)
     if not floor.has_rooms(room_a, room_b):
         raise HTTPException(404, "Room not found on this floor")
@@ -165,19 +141,31 @@ async def get_adjacent_rooms_doors(
     ]
 
 
+@app.get(
+    "/buildings/{building_id}/floors/{level}/adjacent-without-door",
+    tags=["Rooms"],
+)
+async def list_adjacent_without_door(building_id: UUID, level: int) -> list[RoomPair]:
+    """List pairs of adjacent rooms that have no door between them."""
+    building = get_active_building(buildings, building_id)
+    floor = get_floor(building, level)
+    return floor.adjacent_without_door()
+
+
 @app.post(
     "/buildings/{building_id}/floors/{level}/doors", status_code=201, tags=["Doors"]
 )
-async def add_door(building_id: UUID, level: int, data: DoorCreate):
-    building = get_active_building(building_id)
+async def add_door(building_id: UUID, level: int, pair: RoomPair) -> Door:
+    """Create a door to connect two adjacent rooms"""
+    building = get_active_building(buildings, building_id)
     floor = get_floor(building, level)
 
-    if not floor.has_rooms(data.room_a, data.room_b):
+    if not floor.has_rooms(pair.room_a, pair.room_b):
         raise HTTPException(404, "Room not found on this floor")
 
-    if data.room_a not in floor.rooms[data.room_b].adjacent_rooms:
+    if pair.room_a not in floor.rooms[pair.room_b].adjacent_rooms:
         raise HTTPException(409, "Rooms are not adjacent")
 
-    new_door = floor.add_door(data.room_a, data.room_b)
+    new_door = floor.add_door(pair.room_a, pair.room_b)
     save_buildings(buildings)
     return new_door
