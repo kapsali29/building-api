@@ -1,0 +1,22 @@
+name: Tests
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: ./lint.sh
+
+      - name: Run pytest, ruff and mypy
+        run: ./run_tests.sh
