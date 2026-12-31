@@ -37,10 +37,10 @@ class BuildingCreate(BaseModel):
     floors: list[Floor] = Field(default_factory=list)
 
 
-class BuildingUpdate(BaseModel):
-    name: str = Field(min_length=1)
-
-
 class DoorCreate(BaseModel):
     room_a: int
     room_b: int
+
+
+class BuildingUpdate(BaseModel):
+    name: str = Field(min_length=1)

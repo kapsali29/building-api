@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
 
-from app.models import Building, BuildingCreate
+from app.models import Building, BuildingCreate, BuildingUpdate
 from app.storage import load_buildings, save_buildings
 
 app = FastAPI(title="Building Management API")
@@ -54,5 +54,13 @@ async def archive_building(building_id: UUID) -> Building:
     building = get_active_building(building_id)
     building.archived_at = datetime.now(UTC)
     building.is_archived = True
+    save_buildings(buildings)
+    return building
+
+
+@app.patch("/buildings/{building_id}", tags=["buildings"])
+async def update_building(building_id: UUID, data: BuildingUpdate) -> Building:
+    building = get_active_building(building_id)
+    building.name = data.name
     save_buildings(buildings)
     return building
