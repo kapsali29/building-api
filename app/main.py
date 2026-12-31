@@ -11,6 +11,18 @@ app = FastAPI(title="Building Management API")
 buildings = load_buildings()
 
 
+def get_active_building(building_id: UUID) -> Building:
+    building = buildings.get(building_id)
+    if building is None:
+        raise HTTPException(404, "Building not found")
+    if building.archived_at is not None and building.is_archived is True:
+        raise HTTPException(
+            409,
+            f"Building {building.id} is already archived at {building.archived_at}",
+        )
+    return building
+
+
 @app.get("/health", tags=["health"])
 async def health() -> dict[str, str]:
     return {"status": "up"}
@@ -39,15 +51,7 @@ async def retrive_building(building_id: UUID) -> Building:
 
 @app.patch("/buildings/{building_id}/archive", tags=["buildings"])
 async def archive_building(building_id: UUID) -> Building:
-    building = buildings.get(building_id)
-    if building is None:
-        raise HTTPException(404, "Building not found")
-    if building.archived_at is not None or building.is_archived is True:
-        raise HTTPException(
-            409,
-            f"Building ${building.id} is already archived at ${building.archived_at}",
-        )
-
+    building = get_active_building(building_id)
     building.archived_at = datetime.now(UTC)
     building.is_archived = True
     save_buildings(buildings)
