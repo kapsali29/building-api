@@ -42,7 +42,7 @@ async def list_buildings() -> list[Building]:
 
 
 @app.get("/buildings/{building_id}", tags=["buildings"])
-async def retrive_building(building_id: UUID) -> Building:
+async def retrieve_building(building_id: UUID) -> Building:
     building = buildings.get(building_id)
     if building is None or building.archived_at is not None:
         raise HTTPException(404, "Building not found")
