@@ -23,6 +23,12 @@ class Floor(BaseModel):
     rooms: dict[int, Room] = Field(default_factory=dict)
     doors: dict[int, Door] = Field(default_factory=dict)
 
+    def has_rooms(self, *room_ids: int) -> bool:
+        return all(room_id in self.rooms for room_id in room_ids)
+
+    def get_door_ids(self) -> list[int]:
+        return [door_id for door_id in self.doors]
+
 
 class Building(BaseModel):
     id: UUID = Field(default_factory=uuid4)
@@ -30,6 +36,9 @@ class Building(BaseModel):
     floors: list[Floor] = Field(default_factory=list)
     archived_at: datetime | None = None
     is_archived: bool = False
+
+    def get_floor_door_ids(self) -> list[int]:
+        return [door_id for f in self.floors for door_id in f.get_door_ids()]
 
 
 class BuildingCreate(BaseModel):
