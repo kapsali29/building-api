@@ -29,6 +29,15 @@ class Floor(BaseModel):
     def get_door_ids(self) -> list[int]:
         return [door_id for door_id in self.doors]
 
+    def add_door(self, room_a: int, room_b: int) -> Door:
+        door_ids = self.get_door_ids()
+        door = Door(
+            id=max(door_ids, default=0) + 1,
+            connects_rooms=[room_a, room_b],
+        )
+        self.doors[door.id] = door
+        return door
+
 
 class Building(BaseModel):
     id: UUID = Field(default_factory=uuid4)
