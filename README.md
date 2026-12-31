@@ -4,9 +4,10 @@ A REST API that ingests a building model from JSON and lets you manage buildings
 
 ## Docker
 
+It creates `storage/` folder and executes docker compose for the API
+
 ```bash
-mkdir -p storage
-docker compose up --build
+./run.sh
 ```
 
 - API: http://localhost:8000
