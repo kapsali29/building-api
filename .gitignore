@@ -6,6 +6,7 @@ dist/
 ASSIGNMENT.md
 DETAILS.md
 wheels/
+storage/
 *.egg-info
 
 # Virtual environments
